@@ -1,0 +1,24 @@
+name: Atualizar codigos
+on:
+  schedule:
+    - cron: "17 10 * * *"   # todo dia, 10:17 UTC (7:17 em Brasília)
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 atualizar.py
+      - name: Salvar e republicar se mudou
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet codes.json && exit 0
+          git config user.name "robo-de-codigos"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -m "Atualiza codigos" codes.json
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
